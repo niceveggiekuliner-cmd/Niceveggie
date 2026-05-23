@@ -18,7 +18,7 @@
     <header id="navbar">
         <div class="container nav">
             <div class="logo-wrapper">
-                <img src="images/logo-vegetarian.png" class="logo">
+                <img src="logo-vegetarian.png" class="logo">
                 <h2>Nice Veggie</h2>
             </div>
             <nav>
@@ -34,7 +34,7 @@
     <!-- HERO -->
     <section id="home" class="hero">
         <video autoplay muted loop playsinline preload="auto" class="bg-video">
-            <source src="images/cooking.mp4" type="video/mp4">
+            <source src="cooking.mp4" type="video/mp4">
         </video>
         <div class="overlay"></div>
         <div class="container hero-content" style="position: relative; z-index: 1; color: white;">
@@ -73,7 +73,7 @@
                     </p>
                 </div>
             </div>
-            <img src="images/foto-tentang-kami.jpg" alt="Tentang Nice Veggie">
+            <img src="foto-tentang-kami.jpg" alt="Tentang Nice Veggie">
         </div>
     </section>
 
@@ -84,7 +84,7 @@
             <div class="menu-grid" id="menuGrid">
                 <!-- Fallback/Initial Menus -->
                 <div class="card">
-                    <img src="images/bebek-cabe-hijau.jpg"
+                    <img src="bebek-cabe-hijau.jpg"
                         onclick="openModal(this,'Bebek Cabe Hijau','Rp27.000','Bebek nabati dengan balutan cabe hijau yang gurih dan pedas.')">
                     <div class="card-body">
                         <h3>Bebek Cabe Hijau</h3>
@@ -93,7 +93,7 @@
                 </div>
 
                 <div class="card">
-                    <img src="images/lele-penyet.jpg"
+                    <img src="lele-penyet.jpg"
                         onclick="openModal(this,'Lele Penyet','Rp27.000','Ikan lele vegetarian yang krispi dipadu dengan sambal penyet yang nendang.')">
                     <div class="card-body">
                         <h3>Lele Penyet</h3>
@@ -102,7 +102,7 @@
                 </div>
 
                 <div class="card">
-                    <img src="images/nasi-goreng.jpg"
+                    <img src="nasi-goreng.jpg"
                         onclick="openModal(this,'Nasi Goreng','Rp20.000','Nasi goreng khas nusantara dengan campuran sayuran segar dan bumbu spesial.')">
                     <div class="card-body">
                         <h3>Nasi Goreng</h3>
@@ -111,7 +111,7 @@
                 </div>
 
                 <div class="card">
-                    <img src="images/ikan-sambal-kentang.jpg"
+                    <img src="ikan-sambal-kentang.jpg"
                         onclick="openModal(this,'Ikan Sambal Kentang','Rp27.000','Ikan vegetarian dengan sambal merah merona dan irisan kentang yang lembut.')">
                     <div class="card-body">
                         <h3>Ikan Sambal Kentang</h3>
@@ -120,13 +120,20 @@
                 </div>
 
                 <div class="card">
-                    <img src="images/nasi-goreng-olive.jpg"
+                    <img src="nasi-goreng-olive.jpg"
                         onclick="openModal(this,'Nasi Goreng Olive','Rp22.000','Nasi goreng sehat dengan aroma buah zaitun yang harum dan menyehatkan.')">
                     <div class="card-body">
                         <h3>Nasi Goreng Olive</h3>
                         <div class="price">Rp22.000</div>
                     </div>
                 </div>
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="pagination-wrapper" id="paginationWrapper" style="display:none;">
+                <button class="page-btn" id="btnPrev" onclick="changePage(-1)">&#8249;</button>
+                <div class="page-dots" id="pageDots"></div>
+                <button class="page-btn" id="btnNext" onclick="changePage(1)">&#8250;</button>
             </div>
         </div>
     </section>
@@ -198,8 +205,7 @@
                 <h3>Dashboard Admin</h3>
                 <p style="margin-bottom: 20px; font-size: 14px; color: #666;">Pilih aksi yang ingin dilakukan</p>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
-                    <button onclick="openUploadFromAdmin()" class="btn-confirm" style="width: 100%;">Tambah Menu
-                        Baru</button>
+                    <button onclick="openUploadFromAdmin()" class="btn-confirm" style="width: 100%;">Tambah Menu Baru</button>
                     <button onclick="runEditHarga()" class="btn-confirm"
                         style="width: 100%; background: var(--accent);">Edit Harga</button>
                 </div>
@@ -234,17 +240,52 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        // === DATABASE LOKAL (Menyimpan data di browser agar tidak hilang saat direfresh) ===
+        // === DATABASE SUPABASE ===
+        const SUPABASE_URL = "https://dzzlxrpuhtbtbjqefiya.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR6emx4cnB1aHRidGJqcWVmaXlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyODA3NzUsImV4cCI6MjA5NDg1Njc3NX0.pe61Zli3NsH1tUhNoYgJBg4PdMnIWyE9qHTM-_WGvQ4";
+        const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         const db = {
             collection: function (colName) {
                 return {
+                    _orderByField: null,
+                    _orderByDir: "asc",
                     add: async function (data) {
-                        let items = JSON.parse(localStorage.getItem(colName)) || [];
-                        let id = "doc_" + Date.now();
-                        items.push({ id: id, data: data });
-                        localStorage.setItem(colName, JSON.stringify(items));
-                        return { id: id };
+                        // Upload gambar ke Storage jika ada field image (base64)
+                        let imageUrl = data.image;
+                        if (data.image && data.image.startsWith("data:")) {
+                            const fileName = "menu_" + Date.now() + ".jpg";
+                            const base64Data = data.image.split(",")[1];
+                            const byteCharacters = atob(base64Data);
+                            const byteNumbers = new Array(byteCharacters.length);
+                            for (let i = 0; i < byteCharacters.length; i++) {
+                                byteNumbers[i] = byteCharacters.charCodeAt(i);
+                            }
+                            const byteArray = new Uint8Array(byteNumbers);
+                            const blob = new Blob([byteArray], { type: "image/jpeg" });
+
+                            const { error: uploadError } = await sbClient.storage
+                                .from("menu-images")
+                                .upload(fileName, blob, { contentType: "image/jpeg" });
+
+                            if (uploadError) throw uploadError;
+
+                            const { data: urlData } = sbClient.storage
+                                .from("menu-images")
+                                .getPublicUrl(fileName);
+                            imageUrl = urlData.publicUrl;
+                        }
+
+                        const insertData = { ...data, image: imageUrl };
+                        const { data: result, error } = await sbClient
+                            .from(colName)
+                            .insert([insertData])
+                            .select()
+                            .single();
+                        if (error) throw error;
+                        return { id: result.id };
                     },
                     orderBy: function (field, direction) {
                         this._orderByField = field;
@@ -252,39 +293,51 @@
                         return this;
                     },
                     get: async function () {
-                        let items = JSON.parse(localStorage.getItem(colName)) || [];
+                        let query = sbClient.from(colName).select("*");
                         if (this._orderByField) {
-                            items.sort((a, b) => {
-                                let valA = a.data[this._orderByField];
-                                let valB = b.data[this._orderByField];
-                                if (this._orderByDir === "asc") return valA > valB ? 1 : -1;
-                                return valA < valB ? 1 : -1;
-                            });
+                            query = query.order(this._orderByField, { ascending: this._orderByDir === "asc" });
                         }
+                        const { data: items, error } = await query;
+                        if (error) throw error;
+                        const docs = (items || []).map(item => ({
+                            id: item.id,
+                            data: () => item
+                        }));
                         return {
-                            empty: items.length === 0,
-                            forEach: function (callback) {
-                                items.forEach(item => {
-                                    callback({ id: item.id, data: () => item.data });
-                                });
-                            },
-                            docs: items.map(item => ({ id: item.id, data: () => item.data }))
+                            empty: docs.length === 0,
+                            forEach: function (callback) { docs.forEach(callback); },
+                            docs: docs
                         };
                     },
                     doc: function (docId) {
                         return {
                             update: async function (newData) {
-                                let items = JSON.parse(localStorage.getItem(colName)) || [];
-                                let idx = items.findIndex(i => i.id === docId);
-                                if (idx > -1) {
-                                    items[idx].data = { ...items[idx].data, ...newData };
-                                    localStorage.setItem(colName, JSON.stringify(items));
-                                }
+                                const { error } = await sbClient
+                                    .from(colName)
+                                    .update(newData)
+                                    .eq("id", docId);
+                                if (error) throw error;
                             },
                             delete: async function () {
-                                let items = JSON.parse(localStorage.getItem(colName)) || [];
-                                items = items.filter(i => i.id !== docId);
-                                localStorage.setItem(colName, JSON.stringify(items));
+                                // Ambil data dulu untuk hapus file dari storage
+                                const { data: item } = await sbClient
+                                    .from(colName)
+                                    .select("image")
+                                    .eq("id", docId)
+                                    .single();
+
+                                if (item && item.image && item.image.includes("menu-images")) {
+                                    const parts = item.image.split("/menu-images/");
+                                    if (parts[1]) {
+                                        await sbClient.storage.from("menu-images").remove([parts[1]]);
+                                    }
+                                }
+
+                                const { error } = await sbClient
+                                    .from(colName)
+                                    .delete()
+                                    .eq("id", docId);
+                                if (error) throw error;
                             }
                         };
                     }
@@ -477,8 +530,7 @@
                     nama: nama,
                     harga: parseInt(harga),
                     deskripsi: deskripsi,
-                    image: compressedImage,
-                    createdAt: Date.now()
+                    image: compressedImage
                 };
 
                 await db.collection("menus").add(menuData);
@@ -563,7 +615,7 @@
             });
 
             try {
-                const querySnapshot = await db.collection("menus").orderBy("createdAt", "asc").get();
+                const querySnapshot = await db.collection("menus").orderBy("created_at", "asc").get();
 
                 // Hapus hanya menu yang didapat dari database sebelumnya (agar menu asli tidak hilang)
                 let dbCards = grid.querySelectorAll('.card[data-id]');
@@ -575,6 +627,82 @@
             } catch (error) {
                 console.warn("Database belum terhubung dengan baik.");
             }
+
+            rebuildAllCards();
+        }
+
+        // === PAGINATION ===
+        const ITEMS_PER_PAGE = 9;
+        let currentPage = 0;
+        let allCards = []; // menyimpan semua card (static + db)
+
+        function renderPage() {
+            const grid = document.getElementById("menuGrid");
+            const paginationWrapper = document.getElementById("paginationWrapper");
+            const pageDots = document.getElementById("pageDots");
+            const btnPrev = document.getElementById("btnPrev");
+            const btnNext = document.getElementById("btnNext");
+
+            const totalPages = Math.ceil(allCards.length / ITEMS_PER_PAGE);
+
+            // Hapus placeholder lama
+            grid.querySelectorAll('.card-placeholder').forEach(p => p.remove());
+
+            // Sembunyikan semua card dulu
+            allCards.forEach(card => card.style.display = "none");
+
+            // Tampilkan card sesuai halaman
+            const start = currentPage * ITEMS_PER_PAGE;
+            const end = Math.min(start + ITEMS_PER_PAGE, allCards.length);
+            for (let i = start; i < end; i++) {
+                allCards[i].style.display = "";
+            }
+
+            // Tambah placeholder agar grid selalu penuh 9 slot
+            const visibleCount = end - start;
+            const placeholderCount = ITEMS_PER_PAGE - visibleCount;
+            for (let i = 0; i < placeholderCount; i++) {
+                const ph = document.createElement("div");
+                ph.className = "card card-placeholder";
+                ph.style.visibility = "hidden";
+                grid.appendChild(ph);
+            }
+
+            // Tampilkan/sembunyikan pagination — selalu tampil jika ada menu
+            if (allCards.length > 0) {
+                paginationWrapper.style.display = "flex";
+            } else {
+                paginationWrapper.style.display = "none";
+            }
+
+            // Update tombol prev/next
+            btnPrev.disabled = currentPage === 0;
+            btnNext.disabled = currentPage >= totalPages - 1;
+
+            // Update dots
+            pageDots.innerHTML = "";
+            for (let i = 0; i < totalPages; i++) {
+                const dot = document.createElement("button");
+                dot.className = "page-dot" + (i === currentPage ? " active" : "");
+                dot.onclick = (function(page) {
+                    return function() { currentPage = page; renderPage(); };
+                })(i);
+                pageDots.appendChild(dot);
+            }
+        }
+
+        function changePage(dir) {
+            const totalPages = Math.ceil(allCards.length / ITEMS_PER_PAGE);
+            currentPage = Math.max(0, Math.min(currentPage + dir, totalPages - 1));
+            renderPage();
+        }
+
+        function rebuildAllCards() {
+            const grid = document.getElementById("menuGrid");
+            // Hanya ambil card asli, bukan placeholder
+            allCards = Array.from(grid.querySelectorAll('.card:not(.card-placeholder)'));
+            currentPage = 0;
+            renderPage();
         }
 
         document.addEventListener("DOMContentLoaded", loadMenus);
